@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LLM Document Processing System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50, #3498db);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e0e0e0;
+        }
+
+        .section h2 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .section h2::before {
+            content: '';
+            width: 4px;
+            height: 24px;
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            margin-right: 15px;
+            border-radius: 2px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #34495e;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .file-upload {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-upload input[type="file"] {
+            position: absolute;
+            opacity: 0;
+            width: 100%;
+            height: 100%;
+            cursor: pointer;
+        }
+
+        .file-upload-label {
+            display: block;
+            padding: 15px;
+            border: 2px dashed #3498db;
+            border-radius: 10px;
+            text-align: center;
+            background: #f8f9fa;
+            color: #3498db;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .file-upload-label:hover {
+            background: #e3f2fd;
+            border-color: #2980b9;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(52, 152, 219, 0.3);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        .btn:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .result-section {
+            grid-column: 1 / -1;
+            margin-top: 20px;
+        }
+
+        .result-content {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 20px;
+            border-left: 5px solid #27ae60;
+            font-family: 'Courier New', monospace;
+            white-space: pre-wrap;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .processing {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .sample-queries {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .sample-queries h3 {
+            color: #856404;
+            margin-bottom: 10px;
+        }
+
+        .sample-query {
+            background: white;
+            padding: 8px 12px;
+            margin: 5px 0;
+            border-radius: 5px;
+            cursor: pointer;
+            border: 1px solid #e0e0e0;
+            transition: all 0.2s ease;
+        }
+
+        .sample-query:hover {
+            background: #f0f0f0;
+            border-color: #3498db;
+        }
+
+        .document-list {
+            background: #e8f5e8;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+
+        .document-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 0;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .document-item:last-child {
+            border-bottom: none;
+        }
+
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-approved {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-rejected {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🤖 LLM Document Processing System</h1>
+            <p>Intelligent document analysis with natural language queries</p>
+        </div>
+
+        <div class="main-content">
+            <div class="section">
+                <h2>📄 Document Upload</h2>
+                <div class="form-group">
+                    <label for="documents">Upload Documents (PDF, DOC, TXT)</label>
+                    <div class="file-upload">
+                        <input type="file" id="documents" multiple accept=".pdf,.doc,.docx,.txt">
+                        <label for="documents" class="file-upload-label">
+                            📁 Click to upload or drag files here
+                        </label>
+                    </div>
+                </div>
+                
+                <div class="document-list" id="documentList" style="display: none;">
+                    <h3>📋 Uploaded Documents:</h3>
+                    <div id="documentItems"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="documentType">Document Type</label>
+                    <select id="documentType">
+                        <option value="insurance">Insurance Policy</option>
+                        <option value="contract">Contract</option>
+                        <option value="policy">Company Policy</option>
+                        <option value="legal">Legal Document</option>
+                        <option value="email">Email</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>🔍 Query Processing</h2>
+                <div class="form-group">
+                    <label for="query">Natural Language Query</label>
+                    <textarea id="query" placeholder="Enter your query in plain English...&#10;Example: 46-year-old male, knee surgery in Pune, 3-month-old insurance policy"></textarea>
+                </div>
+
+                <div class="sample-queries">
+                    <h3>💡 Sample Queries:</h3>
+                    <div class="sample-query" onclick="setQuery('46-year-old male, knee surgery in Pune, 3-month-old insurance policy')">
+                        46-year-old male, knee surgery in Pune, 3-month-old insurance policy
+                    </div>
+                    <div class="sample-query" onclick="setQuery('Female employee, maternity leave, 2 years service, company policy')">
+                        Female employee, maternity leave, 2 years service, company policy
+                    </div>
+                    <div class="sample-query" onclick="setQuery('Car accident claim, $15000 damage, comprehensive coverage')">
+                        Car accident claim, $15000 damage, comprehensive coverage
+                    </div>
+                    <div class="sample-query" onclick="setQuery('Dental treatment, preventive care, family plan')">
+                        Dental treatment, preventive care, family plan
+                    </div>
+                </div>
+
+                <button class="btn" onclick="processQuery()">🚀 Process Query</button>
+            </div>
+
+            <div class="section result-section" id="resultSection" style="display: none;">
+                <h2>📊 Analysis Results</h2>
+                <div class="processing" id="processing">
+                    <div class="spinner"></div>
+                    <p>Processing your query...</p>
+                </div>
+                <div class="result-content" id="resultContent"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sample document database (in real implementation, this would be loaded from actual documents)
+        const sampleDocuments = {
+            insurance: {
+                name: "Health Insurance Policy",
+                clauses: [
+                    {
+                        id: "C1",
+                        text: "Coverage begins after a waiting period of 30 days for new policies, except for accidents which are covered immediately.",
+                        keywords: ["waiting period", "30 days", "accidents", "coverage", "immediate"]
+                    },
+                    {
+                        id: "C2", 
+                        text: "Surgical procedures including knee surgery, hip replacement, and cardiac procedures are covered up to ₹5,00,000 per year.",
+                        keywords: ["surgical", "knee surgery", "hip replacement", "cardiac", "500000", "per year"]
+                    },
+                    {
+                        id: "C3",
+                        text: "Pre-existing conditions are covered after 2 years of continuous policy tenure.",
+                        keywords: ["pre-existing", "2 years", "continuous", "tenure"]
+                    },
+                    {
+                        id: "C4",
+                        text: "Treatment must be taken at network hospitals. Out-of-network treatment requires pre-authorization.",
+                        keywords: ["network hospitals", "out-of-network", "pre-authorization"]
+                    },
+                    {
+                        id: "C5",
+                        text: "Age restrictions: Minimum entry age 18, maximum 65. Coverage continues for life after entry.",
+                        keywords: ["age", "18", "65", "entry age", "life coverage"]
+                    }
+                ]
+            }
+        };
+
+        let uploadedDocuments = [];
+        let processedResults = [];
+
+        function setQuery(queryText) {
+            document.getElementById('query').value = queryText;
+        }
+
+        // File upload handling
+        document.getElementById('documents').addEventListener('change', function(e) {
+            const files = Array.from(e.target.files);
+            const documentList = document.getElementById('documentList');
+            const documentItems = document.getElementById('documentItems');
+            
+            if (files.length > 0) {
+                documentList.style.display = 'block';
+                documentItems.innerHTML = '';
+                
+                files.forEach((file, index) => {
+                    uploadedDocuments.push({
+                        name: file.name,
+                        size: file.size,
+                        type: file.type,
+                        file: file
+                    });
+                    
+                    const item = document.createElement('div');
+                    item.className = 'document-item';
+                    item.innerHTML = `
+                        <span>📄 ${file.name} (${(file.size / 1024).toFixed(1)} KB)</span>
+                        <span class="status-badge status-pending">Uploaded</span>
+                    `;
+                    documentItems.appendChild(item);
+                });
+            }
+        });
+
+        // Query parsing function
+        function parseQuery(query) {
+            const parsed = {
+                age: null,
+                gender: null,
+                procedure: null,
+                location: null,
+                policyDuration: null,
+                keywords: []
+            };
+
+            // Extract age
+            const ageMatch = query.match(/(\d+)[-\s]*(year|yr|y)[-\s]*old|(\d+)M|(\d+)F/i);
+            if (ageMatch) {
+                parsed.age = parseInt(ageMatch[1] || ageMatch[3] || ageMatch[4]);
+            }
+
+            // Extract gender
+            if (query.match(/male|man|M(?!\w)/i)) parsed.gender = 'male';
+            if (query.match(/female|woman|F(?!\w)/i)) parsed.gender = 'female';
+
+            // Extract procedures
+            const procedures = ['surgery', 'operation', 'treatment', 'procedure', 'knee', 'hip', 'cardiac', 'dental'];
+            procedures.forEach(proc => {
+                if (query.toLowerCase().includes(proc)) {
+                    parsed.procedure = (parsed.procedure || '') + ' ' + proc;
+                }
+            });
+
+            // Extract location
+            const locationMatch = query.match(/in\s+(\w+)|at\s+(\w+)/i);
+            if (locationMatch) {
+                parsed.location = locationMatch[1] || locationMatch[2];
+            }
+
+            // Extract policy duration
+            const durationMatch = query.match(/(\d+)[-\s]*(month|year|yr)[-\s]*(old\s+)?(policy|insurance)/i);
+            if (durationMatch) {
+                parsed.policyDuration = {
+                    value: parseInt(durationMatch[1]),
+                    unit: durationMatch[2].toLowerCase()
+                };
+            }
+
+            // Extract keywords
+            parsed.keywords = query.toLowerCase().split(/\s+/).filter(word => word.length > 2);
+
+            return parsed;
+        }
+
+        // Semantic matching function
+        function calculateSimilarity(queryKeywords, clauseKeywords) {
+            if (!queryKeywords.length || !clauseKeywords.length) return 0;
+            
+            let matches = 0;
+            queryKeywords.forEach(qword => {
+                clauseKeywords.forEach(cword => {
+                    if (qword.includes(cword) || cword.includes(qword)) {
+                        matches++;
+                    }
+                });
+            });
+            
+            return matches / Math.max(queryKeywords.length, clauseKeywords.length);
+        }
+
+        // Decision engine
+        function evaluateDecision(parsedQuery, relevantClauses) {
+            let decision = 'pending';
+            let amount = 0;
+            let justifications = [];
+
+            relevantClauses.forEach(clause => {
+                // Age validation
+                if (clause.id === 'C5' && parsedQuery.age) {
+                    if (parsedQuery.age >= 18 && parsedQuery.age <= 65) {
+                        justifications.push(`Age ${parsedQuery.age} is within eligible range (18-65 years) - Clause ${clause.id}`);
+                    } else {
+                        decision = 'rejected';
+                        justifications.push(`Age ${parsedQuery.age} is outside eligible range (18-65 years) - Clause ${clause.id}`);
+                        return;
+                    }
+                }
+
+                // Surgery coverage
+                if (clause.id === 'C2' && parsedQuery.procedure && parsedQuery.procedure.includes('surgery')) {
+                    decision = 'approved';
+                    amount = 500000;
+                    justifications.push(`Surgical procedure is covered up to ₹5,00,000 per year - Clause ${clause.id}`);
+                }
+
+                // Waiting period check
+                if (clause.id === 'C1' && parsedQuery.policyDuration) {
+                    if (parsedQuery.policyDuration.unit === 'month' && parsedQuery.policyDuration.value >= 1) {
+                        if (parsedQuery.procedure && parsedQuery.procedure.includes('surgery')) {
+                            // Surgery for accidents covered immediately, others after 30 days
+                            justifications.push(`Policy duration of ${parsedQuery.policyDuration.value} month(s) meets waiting period requirements - Clause ${clause.id}`);
+                        }
+                    }
+                }
+
+                // Pre-existing conditions
+                if (clause.id === 'C3' && parsedQuery.policyDuration) {
+                    if (parsedQuery.policyDuration.unit === 'year' && parsedQuery.policyDuration.value < 2) {
+                        justifications.push(`Pre-existing conditions require 2 years continuous tenure - Clause ${clause.id}`);
+                    }
+                }
+            });
+
+            if (decision === 'pending' && justifications.length > 0) {
+                decision = 'approved';
+            }
+
+            return { decision, amount, justifications };
+        }
+
+        // Main processing function
+        async function processQuery() {
+            const query = document.getElementById('query').value.trim();
+            const documentType = document.getElementById('documentType').value;
+            
+            if (!query) {
+                alert('Please enter a query');
+                return;
+            }
+
+            // Show processing
+            const resultSection = document.getElementById('resultSection');
+            const processing = document.getElementById('processing');
+            const resultContent = document.getElementById('resultContent');
+            
+            resultSection.style.display = 'block';
+            processing.style.display = 'block';
+            resultContent.innerHTML = '';
+
+            // Simulate processing delay
+            await new Promise(resolve => setTimeout(resolve, 1500));
+
+            try {
+                // Parse the query
+                const parsedQuery = parseQuery(query);
+
+                // Get relevant document (using sample for demo)
+                const documents = uploadedDocuments.length > 0 ? 
+                    [{ name: uploadedDocuments[0].name, type: documentType }] : 
+                    [{ name: "Sample Insurance Policy", type: "insurance" }];
+
+                // Retrieve relevant clauses
+                const relevantClauses = [];
+                const docData = sampleDocuments[documentType] || sampleDocuments.insurance;
+
+                docData.clauses.forEach(clause => {
+                    const similarity = calculateSimilarity(parsedQuery.keywords, clause.keywords);
+                    if (similarity > 0.1) {
+                        relevantClauses.push({ ...clause, similarity });
+                    }
+                });
+
+                // Sort by similarity
+                relevantClauses.sort((a, b) => b.similarity - a.similarity);
+
+                // Evaluate decision
+                const evaluation = evaluateDecision(parsedQuery, relevantClauses);
+
+                // Generate structured response
+                const response = {
+                    query: query,
+                    parsedQuery: parsedQuery,
+                    decision: evaluation.decision,
+                    amount: evaluation.amount,
+                    confidence: Math.min(95, 60 + (relevantClauses.length * 10)),
+                    justification: evaluation.justifications,
+                    relevantClauses: relevantClauses.slice(0, 3).map(c => ({
+                        id: c.id,
+                        text: c.text,
+                        similarity: Math.round(c.similarity * 100) + '%'
+                    })),
+                    documents: documents,
+                    timestamp: new Date().toISOString()
+                };
+
+                // Display results
+                processing.style.display = 'none';
+                resultContent.innerHTML = JSON.stringify(response, null, 2);
+
+                // Store result
+                processedResults.push(response);
+
+            } catch (error) {
+                processing.style.display = 'none';
+                resultContent.innerHTML = `Error processing query: ${error.message}`;
+            }
+        }
+
+        // Initialize with sample document
+        window.addEventListener('load', function() {
+            const documentList = document.getElementById('documentList');
+            const documentItems = document.getElementById('documentItems');
+            
+            documentList.style.display = 'block';
+            const item = document.createElement('div');
+            item.className = 'document-item';
+            item.innerHTML = `
+                <span>📄 Sample Insurance Policy (Demo)</span>
+                <span class="status-badge status-approved">Ready</span>
+            `;
+            documentItems.appendChild(item);
+        });
+    </script>
+</body>
+</html>
